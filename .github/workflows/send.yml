@@ -1,0 +1,33 @@
+name: send
+on:
+  schedule:
+    - cron: "0 22 * * *"
+  workflow_dispatch:
+    inputs:
+      day:
+        description: day number
+        required: false
+permissions:
+  contents: write
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            send.py
+            audio/manifest.json
+            sent.log
+          sparse-checkout-cone-mode: false
+      - run: python3 send.py ${{ github.event.inputs.day }}
+        env:
+          LINE_TOKEN: ${{ secrets.LINE_TOKEN }}
+          BASE_URL: https://makitonakano.github.io/boki3-audio-quiz
+      - run: |
+          date -u +"%Y-%m-%dT%H:%MZ day ${{ github.event.inputs.day }}" >> sent.log
+          git config user.name "boki3-bot"
+          git config user.email "boki3-bot@users.noreply.github.com"
+          git add sent.log
+          git commit -m "sent"
+          git push
